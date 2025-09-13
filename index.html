@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Merge Sort Visualization (Two Arrays)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css" />
+  <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; }
+    .array-container {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .array-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .array-box {
+      background: linear-gradient(145deg, #e0f2fe, #bfdbfe);
+      border: 2px solid #1e3a8a;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-weight: bold;
+      color: #1e3a8a;
+      min-width: 40px;
+      text-align: center;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.15);
+      transition: transform 0.4s ease, background 0.4s ease;
+    }
+    .array-box.active { background: #93c5fd; transform: scale(1.1); }
+    .index-label {
+      font-size: 0.8rem;
+      color: #4b5563;
+      font-weight: 500;
+    }
+    .result-container {
+      margin-top: 25px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 p-6 flex flex-col items-center justify-center min-h-screen">
+
+  <h1 class="text-3xl font-semibold mb-6 text-center">Merge Sort - Two Arrays</h1>
+
+  <div class="mb-4 flex flex-col gap-3 w-full max-w-xl">
+    <input id="arr1" placeholder="Enter first array (comma separated)" class="border rounded px-3 py-2" />
+    <input id="arr2" placeholder="Enter second array (comma separated)" class="border rounded px-3 py-2" />
+    <button id="startBtn" class="bg-blue-600 text-white px-4 py-2 rounded btn">Start Merge Sort</button>
+  </div>
+
+  <h2 class="text-xl font-bold mb-2">Array 1</h2>
+  <div id="array1" class="array-container"></div>
+
+  <h2 class="text-xl font-bold mb-2">Array 2</h2>
+  <div id="array2" class="array-container"></div>
+
+  <h2 class="text-xl font-bold mt-4">Merged Result</h2>
+  <div id="result" class="result-container"></div>
+
+  <script type="py">
+from js import document, window
+from pyodide.ffi import create_proxy
+import asyncio
+
+array1_div = document.getElementById("array1")
+array2_div = document.getElementById("array2")
+result_div = document.getElementById("result")
+
+def display_array(arr, div):
+    div.innerHTML = ""
+    for idx, val in enumerate(arr):
+        div.appendChild(create_array_item(val, idx))
+
+def create_array_item(value, idx):
+    wrapper = document.createElement("div")
+    wrapper.className = "array-item"
+
+    el = document.createElement("div")
+    el.className = "array-box"
+    el.innerText = str(value)
+
+    index_label = document.createElement("div")
+    index_label.className = "index-label"
+    index_label.innerText = str(idx)
+
+    wrapper.appendChild(el)
+    wrapper.appendChild(index_label)
+    return wrapper
+
+async def highlight(el):
+    el.classList.add("active")
+    await asyncio.sleep(0.7)
+    el.classList.remove("active")
+
+async def merge_sort_visual(arr1, arr2):
+    result_div.innerHTML = ""
+    display_array(arr1, array1_div)
+    display_array(arr2, array2_div)
+
+    boxes1 = [child.children.item(0) for child in array1_div.children]
+    boxes2 = [child.children.item(0) for child in array2_div.children]
+
+    i = j = 0
+    merged = []
+
+    while i < len(arr1) and j < len(arr2):
+        await highlight(boxes1[i])
+        await highlight(boxes2[j])
+
+        if arr1[i] <= arr2[j]:
+            merged.append(arr1[i])
+            add_result(arr1[i], len(merged)-1)
+            i += 1
+        else:
+            merged.append(arr2[j])
+            add_result(arr2[j], len(merged)-1)
+            j += 1
+        await asyncio.sleep(0.5)
+
+    while i < len(arr1):
+        await highlight(boxes1[i])
+        merged.append(arr1[i])
+        add_result(arr1[i], len(merged)-1)
+        i += 1
+        await asyncio.sleep(0.5)
+
+    while j < len(arr2):
+        await highlight(boxes2[j])
+        merged.append(arr2[j])
+        add_result(arr2[j], len(merged)-1)
+        j += 1
+        await asyncio.sleep(0.5)
+
+def add_result(value, idx):
+    result_div.appendChild(create_array_item(value, idx))
+
+def start_merge(evt=None):
+    arr1_str = document.getElementById("arr1").value.strip()
+    arr2_str = document.getElementById("arr2").value.strip()
+    if not arr1_str or not arr2_str:
+        window.alert("Enter both arrays!")
+        return
+    arr1 = sorted([int(x.strip()) for x in arr1_str.split(",") if x.strip()])
+    arr2 = sorted([int(x.strip()) for x in arr2_str.split(",") if x.strip()])
+    asyncio.ensure_future(merge_sort_visual(arr1, arr2))
+
+document.getElementById("startBtn").addEventListener("click", create_proxy(start_merge))
+  </script>
+</body>
+</html>
